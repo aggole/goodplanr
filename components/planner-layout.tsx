@@ -222,14 +222,9 @@ export function PlannerLayout() {
             alert('Payment system is loading... please wait a moment and try again.')
             return
         }
-        ls.Setup({
-            eventHandler: (event: any) => {
-                if (event.event === 'Checkout.Success') {
-                    ls.Url.Close()
-                    alert('Thank you for your purchase! Your license key is in your receipt email. Enter it below to download your planner.')
-                }
-            }
-        })
+        // After payment, Lemon Squeezy shows its confirmation modal. Its button should link to
+        // https://goodplanr.com/?key=[license_key] (set on the product in Lemon Squeezy),
+        // which unlocks the download below. The key is also in the receipt email.
         ls.Url.Open(LEMONSQUEEZY_CHECKOUT_URL)
     }
 
@@ -247,6 +242,12 @@ export function PlannerLayout() {
                 setLicenseKey(key.trim())
                 setIsPaid(true)
                 setRedeemCode('')
+                // Take the key out of the address bar so it isn't shared by accident
+                const url = new URL(window.location.href)
+                if (url.searchParams.has('key')) {
+                    url.searchParams.delete('key')
+                    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+                }
             } else {
                 alert(data?.error || 'Invalid license key or access code')
             }
