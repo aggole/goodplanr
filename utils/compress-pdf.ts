@@ -8,6 +8,10 @@ import * as os from 'os';
 // so a slow or unresponsive iLovePDF never leaves the download stuck.
 const COMPRESSION_TIMEOUT_MS = Number(process.env.ILOVEPDF_TIMEOUT_MS) || 90_000;
 
+// The planner now shrinks itself (lib/pdf-dedupe.ts) to about 3MB, so iLovePDF is only
+// used as a backup if a PDF is still bigger than this (Vercel can send about 4.5MB).
+const ILOVEPDF_ONLY_ABOVE_BYTES = 4 * 1024 * 1024;
+
 /**
  * Compresses a PDF using iLovePDF API
  * @param pdfBytes - Input PDF as Uint8Array
@@ -16,6 +20,11 @@ const COMPRESSION_TIMEOUT_MS = Number(process.env.ILOVEPDF_TIMEOUT_MS) || 90_000
 export async function compressPdfWithILovePDF(
     pdfBytes: Uint8Array
 ): Promise<Uint8Array> {
+    if (pdfBytes.length <= ILOVEPDF_ONLY_ABOVE_BYTES) {
+        console.log(`PDF is already ${(pdfBytes.length / 1024 / 1024).toFixed(2)}MB, skipping iLovePDF`);
+        return pdfBytes;
+    }
+
     // API key should be set in environment variable
     const apiKey = process.env.ILOVEPDF_PUBLIC_KEY;
 

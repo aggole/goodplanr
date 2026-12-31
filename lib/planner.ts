@@ -3,6 +3,7 @@ import { PDFDocument, PDFPage, PDFFont, rgb, StandardFonts, PDFName, PDFRef, deg
 import * as fs from 'fs';
 import * as path from 'path';
 import { getHolidaysForYear, isHoliday, Holiday, HolidaySettings, getHolidayDisplayName } from './holidays';
+import { dedupePdf } from './pdf-dedupe';
 
 // --- SHARED INTERFACES ---
 
@@ -109,7 +110,7 @@ export async function generateCustomPlannerPdf(options: CustomPlannerOptions): P
     if (needsCJK) {
         try {
             // Only load the specific font(s) needed for this country
-            // Note: Subsetting disabled for CJK fonts as they may not support it
+            // Note: Subsetting disabled for CJK fonts: tested Dec 2026, it drops holiday characters (e.g. TW "228和平紀念日")
             if (countryCode === 'JP') {
                 const jpPath = path.join(fontsDir, 'NotoSansJP-Medium.ttf');
                 if (fs.existsSync(jpPath)) {
@@ -768,7 +769,11 @@ export async function generateCustomPlannerPdf(options: CustomPlannerOptions): P
     // 2. APPLY HYPERLINKS
     applyHyperlinks(context);
 
-    return await doc.save({ useObjectStreams: false });
+    // 3. SHRINK: template pages are copied onto hundreds of pages; keep one copy of each
+    // and pack small objects together (about 40MB -> 3MB, same pages and links).
+    const merged = dedupePdf(doc);
+    console.log(`Merged ${merged} duplicate PDF objects`);
+    return await doc.save({ useObjectStreams: true });
 }
 
 function renderPlaceholders(
