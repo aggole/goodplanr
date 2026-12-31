@@ -42,3 +42,6 @@ next-env.d.ts
 
 # backups
 /backups/
+
+# social posting log when run locally
+/social/state.local.json
