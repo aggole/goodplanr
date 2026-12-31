@@ -19,7 +19,7 @@ export default async function handler(
     const { startDay, weeklyLayout, dailyLayout, holidaySettings, licenseKey } = req.body;
     const year = PLANNER_YEAR;
 
-    // Only paying customers (Lemon Squeezy license key or access code) can download
+    // Only paying customers (access code from their purchase) can download
     const access = await checkAccess(licenseKey);
     if (!access.valid) {
         res.status(401).json({ error: access.error || 'Invalid license key' });

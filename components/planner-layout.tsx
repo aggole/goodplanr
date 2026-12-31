@@ -186,7 +186,7 @@ export function PlannerLayout() {
             if (response.status === 401) {
                 const data = await response.json().catch(() => null)
                 setIsPaid(false)
-                alert(data?.error || 'Please enter a valid license key.')
+                alert(data?.error || 'Please enter a valid access code.')
                 return
             }
             if (!response.ok) throw new Error('Failed to generate PDF')
@@ -217,14 +217,7 @@ export function PlannerLayout() {
 
     const handlePurchase = () => {
         if (!CHECKOUT_URL) return
-        // Lemon Squeezy links open as an overlay on this page; any other shop link opens normally.
-        // After a Lemon Squeezy payment, its confirmation button can link to /?key=[license_key].
-        const ls = typeof window !== 'undefined' ? (window as any).LemonSqueezy : null
-        if (ls && CHECKOUT_URL.includes('lemonsqueezy.com')) {
-            ls.Url.Open(CHECKOUT_URL)
-        } else {
-            window.location.href = CHECKOUT_URL
-        }
+        window.location.href = CHECKOUT_URL
     }
 
     const redeemKey = async (key: string) => {
@@ -248,7 +241,7 @@ export function PlannerLayout() {
                     window.history.replaceState(null, '', url.pathname + url.search + url.hash)
                 }
             } else {
-                alert(data?.error || 'Invalid license key or access code')
+                alert(data?.error || 'Invalid access code')
             }
         } catch (error) {
             console.error(error)
@@ -514,14 +507,14 @@ export function PlannerLayout() {
                             </Button>
                         )}
                         <div className={`w-full max-w-md ${CHECKOUT_URL ? 'mt-4' : ''}`}>
-                            <p className="text-center text-gray-700 mb-3 text-lg">{CHECKOUT_URL ? 'Already purchased? Enter your license key or access code' : 'Download your planner'}</p>
+                            <p className="text-center text-gray-700 mb-3 text-lg">{CHECKOUT_URL ? 'Already purchased? Enter your access code' : 'Download your planner'}</p>
                             <div className="flex gap-2">
                                 <input
                                     type="text"
                                     value={redeemCode}
                                     onChange={(e) => setRedeemCode(e.target.value)}
                                     onKeyDown={(e) => { if (e.key === 'Enter') handleRedeem() }}
-                                    placeholder="License key or access code"
+                                    placeholder="Enter Access Code"
                                     className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-[#9f5fc7] focus:border-transparent outline-none"
                                 />
                                 <Button
