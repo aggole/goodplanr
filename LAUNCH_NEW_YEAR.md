@@ -21,7 +21,6 @@
 | `LEMONSQUEEZY_STORE_ID` | your store ID (Settings → Stores), optional |
 | `LEMONSQUEEZY_PRODUCT_IDS` | the new product's ID, optional. Set it so last year's keys don't unlock this year |
 | `ACCESS_CODES` | comma-separated manual codes for Etsy/gift customers, e.g. `PLAN2027,VIP-ACCESS` |
-| `ILOVEPDF_PUBLIC_KEY` / `ILOVEPDF_SECRET_KEY` | already set (PDF compression) |
 
 After changing env vars, **redeploy** (Deployments → ⋯ → Redeploy).
 
