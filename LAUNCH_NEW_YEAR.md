@@ -24,6 +24,10 @@
 
 After changing env vars, **redeploy** (Deployments → ⋯ → Redeploy).
 
+**Each new year:** set `LEMONSQUEEZY_PRODUCT_IDS` to the *new* product's ID only, and replace last year's
+code in `ACCESS_CODES` (e.g. `PLAN2027` → `PLAN2028`). Otherwise last year's buyers can unlock the new planner.
+License keys are set to **Unlimited** length on purpose: the product, not the expiry, decides which year a key unlocks.
+
 ## 4. Test
 - Make a test-mode purchase in Lemon Squeezy, enter the key on the site, download, and check that the PDF says the new year.
 - Check holidays for a couple of countries. China/Taiwan/HK/JP holiday dates for a new year are only
