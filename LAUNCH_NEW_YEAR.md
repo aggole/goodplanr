@@ -20,12 +20,12 @@
 | `NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_URL` | the checkout link from step 2.4 |
 | `LEMONSQUEEZY_STORE_ID` | your store ID (Settings → Stores), optional |
 | `LEMONSQUEEZY_PRODUCT_IDS` | the new product's ID, optional. Set it so last year's keys don't unlock this year |
-| `ACCESS_CODES` | comma-separated manual codes for Etsy/gift customers, e.g. `PLAN2027,VIP-ACCESS` |
+| `ACCESS_CODES` | comma-separated manual codes for Shopify/Etsy/gift customers. **Required** for codes to work. Use long random codes, never guessable ones like `PLAN2027`, and never put them in the code (the repo is public) |
 
 After changing env vars, **redeploy** (Deployments → ⋯ → Redeploy).
 
 **Each new year:** set `LEMONSQUEEZY_PRODUCT_IDS` to the *new* product's ID only, and replace last year's
-code in `ACCESS_CODES` (e.g. `PLAN2027` → `PLAN2028`). Otherwise last year's buyers can unlock the new planner.
+code in `ACCESS_CODES` with a new random one (and print the new one in the new year's how-to PDF). Otherwise last year's buyers can unlock the new planner.
 License keys are set to **Unlimited** length on purpose: the product, not the expiry, decides which year a key unlocks.
 
 ## 4. Test

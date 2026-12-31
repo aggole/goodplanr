@@ -5,7 +5,8 @@
  *  1. A Lemon Squeezy license key (turn on "Generate license keys" on the
  *     product in Lemon Squeezy; the key is in the customer's receipt email), or
  *  2. A manual access code (for Etsy / Shopify / gift customers), set in the
- *     ACCESS_CODES env var as a comma-separated list.
+ *     ACCESS_CODES env var as a comma-separated list. Keep codes out of the code:
+ *     this repository is public.
  *
  * Optional env vars that tighten the Lemon Squeezy check:
  *  - LEMONSQUEEZY_STORE_ID:   only accept keys from this store
@@ -13,8 +14,6 @@
  *    e.g. just the 2027 planner, so a 2026 key doesn't unlock 2027
  */
 
-// Used only when ACCESS_CODES is not set, so existing codes keep working.
-const DEFAULT_ACCESS_CODES = ['PLAN2027', 'VIP-ACCESS', 'F35652F195AD9A47'];
 
 function listFromEnv(value: string | undefined): string[] {
     return (value || '')
@@ -23,9 +22,11 @@ function listFromEnv(value: string | undefined): string[] {
         .filter(Boolean);
 }
 
+// Codes live only in the ACCESS_CODES env var (Vercel), never in this public repo.
 function accessCodes(): string[] {
-    const fromEnv = listFromEnv(process.env.ACCESS_CODES);
-    return (fromEnv.length > 0 ? fromEnv : DEFAULT_ACCESS_CODES).map((c) => c.toUpperCase());
+    const codes = listFromEnv(process.env.ACCESS_CODES).map((c) => c.toUpperCase());
+    if (codes.length === 0) console.warn('ACCESS_CODES is not set: no access codes will work');
+    return codes;
 }
 
 export type AccessResult = { valid: boolean; source?: 'code' | 'lemonsqueezy'; error?: string };
