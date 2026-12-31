@@ -1,7 +1,9 @@
 
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { generateCustomPlannerPdf, CustomPlannerOptions } from '../../lib/planner';
-import { compressPdfWithILovePDF } from '../../utils/compress-pdf';
+import { sendPdf } from '../../lib/send-pdf';
+import { checkAccess } from '../../lib/license';
+import { PLANNER_YEAR } from '../../lib/planner-config';
 import fs from 'fs';
 import path from 'path';
 
@@ -14,7 +16,15 @@ export default async function handler(
         return;
     }
 
-    const { year, startDay, weeklyLayout, dailyLayout, holidaySettings, enableCompression } = req.body;
+    const { startDay, weeklyLayout, dailyLayout, holidaySettings, licenseKey } = req.body;
+    const year = PLANNER_YEAR;
+
+    // Only paying customers (Lemon Squeezy license key or access code) can download
+    const access = await checkAccess(licenseKey);
+    if (!access.valid) {
+        res.status(401).json({ error: access.error || 'Invalid license key' });
+        return;
+    }
 
     try {
         // Load the saved config for Classic planner (if exists)
@@ -38,7 +48,7 @@ export default async function handler(
         }
 
         const options: CustomPlannerOptions = {
-            year: parseInt(year),
+            year,
             startDay: startDay || 'Monday',
             weeklyLayout: weeklyLayout || 'vertical', // Default to vertical
             dailyLayout: dailyLayout || 'grid', // Default to grid
@@ -57,28 +67,13 @@ export default async function handler(
         const pdfBytes = await generateCustomPlannerPdf(options);
         console.log(`PDF generated: ${(pdfBytes.length / 1024 / 1024).toFixed(2)}MB`);
 
-        // Compress PDF using iLovePDF API
-        console.log('=== COMPRESSION START ===');
-        console.log('API Key configured:', !!process.env.ILOVEPDF_PUBLIC_KEY);
-
-        let compressedBytes;
-        try {
-            compressedBytes = await compressPdfWithILovePDF(pdfBytes);
-            console.log(`PDF after compression: ${(compressedBytes.length / 1024 / 1024).toFixed(2)}MB`);
-        } catch (error) {
-            console.error('COMPRESSION ERROR:', error);
-            compressedBytes = pdfBytes;
-        }
-        console.log('=== COMPRESSION END ===');
 
         // Build filename with year, start day, and holiday country
         const startDayShort = (startDay || 'Monday') === 'Monday' ? 'Mon' : 'Sun';
         const holidayCode = holidaySettings?.countryCode || 'NoHoliday';
         const filename = `classic_planner_${year}_${startDayShort}_${holidayCode}.pdf`;
 
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-        res.send(Buffer.from(compressedBytes));
+        await sendPdf(res, pdfBytes, filename);
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Error generating PDF' });

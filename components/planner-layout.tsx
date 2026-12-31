@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Image from "next/image"
 import { client, queries, urlFor } from "@/lib/sanity.client"
 import FeaturedReviews from "@/components/FeaturedReviews"
+import { PLANNER_YEAR, CHECKOUT_URL } from "@/lib/planner-config"
 
 // Popular countries for holiday selection - sorted alphabetically
 const holidayCountries = [
@@ -48,7 +49,7 @@ const holidayCountries = [
 
 export function PlannerLayout() {
     // State management
-    const [year] = useState("2026") // Fixed to 2026
+    const year = PLANNER_YEAR
     const [startDay, setStartDay] = useState("monday")
     const [holidayCountry, setHolidayCountry] = useState("US")
     const [includeCulturalDays, setIncludeCulturalDays] = useState(false)
@@ -60,6 +61,8 @@ export function PlannerLayout() {
     const [currentSlide, setCurrentSlide] = useState(0)
     const [isPaid, setIsPaid] = useState(false)
     const [redeemCode, setRedeemCode] = useState('')
+    const [licenseKey, setLicenseKey] = useState('')
+    const [redeeming, setRedeeming] = useState(false)
     const [banners, setBanners] = useState<any[]>([])
     const [isEnlarged, setIsEnlarged] = useState(false)
     const [reviews, setReviews] = useState<any[]>([])
@@ -167,7 +170,7 @@ export function PlannerLayout() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    year,
+                    licenseKey,
                     startDay: actualStartDay,
                     weeklyLayout, // Pass layout choice
                     dailyLayout, // Pass layout choice
@@ -180,6 +183,12 @@ export function PlannerLayout() {
                 }),
             })
 
+            if (response.status === 401) {
+                const data = await response.json().catch(() => null)
+                setIsPaid(false)
+                alert(data?.error || 'Please enter a valid license key.')
+                return
+            }
             if (!response.ok) throw new Error('Failed to generate PDF')
 
             clearInterval(progressInterval)
@@ -207,36 +216,56 @@ export function PlannerLayout() {
     }
 
     const handlePurchase = () => {
-        // Open Lemon Squeezy Overlay
-        if (typeof window !== 'undefined' && (window as any).LemonSqueezy) {
-            (window as any).LemonSqueezy.Url.Open('https://goodplanr.lemonsqueezy.com/checkout/buy/952fbb0d-c13f-457f-9d4d-811b6ed1e3e8');
+        if (!CHECKOUT_URL) return
+        // Lemon Squeezy links open as an overlay on this page; any other shop link opens normally.
+        // After a Lemon Squeezy payment, its confirmation button can link to /?key=[license_key].
+        const ls = typeof window !== 'undefined' ? (window as any).LemonSqueezy : null
+        if (ls && CHECKOUT_URL.includes('lemonsqueezy.com')) {
+            ls.Url.Open(CHECKOUT_URL)
+        } else {
+            window.location.href = CHECKOUT_URL
+        }
+    }
 
-            // Listen for payment success
-            (window as any).LemonSqueezy.Setup({
-                eventHandler: (event: any) => {
-                    if (event.event === 'Checkout.Success') {
-                        setIsPaid(true);
-                        (window as any).LemonSqueezy.Url.Close();
-                        // Auto-trigger download
-                        handleGenerate();
-                    }
+    const redeemKey = async (key: string) => {
+        if (!key.trim()) return
+        setRedeeming(true)
+        try {
+            const res = await fetch('/api/validate-license', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key: key.trim() }),
+            })
+            const data = await res.json().catch(() => null)
+            if (data?.valid) {
+                setLicenseKey(key.trim())
+                setIsPaid(true)
+                setRedeemCode('')
+                // Take the key out of the address bar so it isn't shared by accident
+                const url = new URL(window.location.href)
+                if (url.searchParams.has('key')) {
+                    url.searchParams.delete('key')
+                    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
                 }
-            });
-        } else {
-            alert('Payment system is loading... please wait a moment and try again.');
+            } else {
+                alert(data?.error || 'Invalid license key or access code')
+            }
+        } catch (error) {
+            console.error(error)
+            alert('Could not check your key. Please try again.')
+        } finally {
+            setRedeeming(false)
         }
     }
 
-    const handleRedeem = () => {
-        // Simple code verification - In production, verify against your database
-        const code = redeemCode.toUpperCase().trim();
-        if (code === 'PLAN2026' || code === 'VIP-ACCESS' || code === 'F35652F195AD9A47') {
-            setIsPaid(true);
-            setRedeemCode('');
-        } else {
-            alert('Invalid access code');
-        }
-    }
+    const handleRedeem = () => redeemKey(redeemCode)
+
+    // Allow links like https://goodplanr.com/?key=XXXX (e.g. from an email) to unlock directly
+    useEffect(() => {
+        const key = new URLSearchParams(window.location.search).get('key')
+        if (key) redeemKey(key)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
     return (
         <div className="max-w-4xl mx-auto">
@@ -343,7 +372,7 @@ export function PlannerLayout() {
                 <div>
                     <label className="block text-lg font-medium mb-3 text-black">Year</label>
                     <div className="w-full bg-white border border-black rounded-md h-11 px-3 flex items-center text-sm">
-                        2026
+                        {year}
                     </div>
                 </div>
 
@@ -476,21 +505,31 @@ export function PlannerLayout() {
             <div className="flex flex-col items-center gap-4 mt-12">
                 {!isPaid ? (
                     <>
-                        <div className="w-full max-w-md">
-                            <p className="text-center text-gray-700 mb-3 text-lg">Download your planner</p>
+                        {CHECKOUT_URL && (
+                            <Button
+                                onClick={handlePurchase}
+                                className="w-full max-w-md bg-[#9f5fc7] hover:bg-[#8b4fb0] text-white py-8 text-lg rounded-full h-auto font-normal transition-colors"
+                            >
+                                Buy the {year} Planner
+                            </Button>
+                        )}
+                        <div className={`w-full max-w-md ${CHECKOUT_URL ? 'mt-4' : ''}`}>
+                            <p className="text-center text-gray-700 mb-3 text-lg">{CHECKOUT_URL ? 'Already purchased? Enter your license key or access code' : 'Download your planner'}</p>
                             <div className="flex gap-2">
                                 <input
                                     type="text"
                                     value={redeemCode}
                                     onChange={(e) => setRedeemCode(e.target.value)}
-                                    placeholder="Enter Access Code"
+                                    onKeyDown={(e) => { if (e.key === 'Enter') handleRedeem() }}
+                                    placeholder="License key or access code"
                                     className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-[#9f5fc7] focus:border-transparent outline-none"
                                 />
                                 <Button
                                     onClick={handleRedeem}
+                                    disabled={redeeming}
                                     className="bg-[#9f5fc7] hover:bg-[#8b4fb0] text-white px-8 py-3 text-lg rounded-lg h-auto font-normal transition-colors"
                                 >
-                                    Redeem
+                                    {redeeming ? 'Checking...' : 'Redeem'}
                                 </Button>
                             </div>
                         </div>
