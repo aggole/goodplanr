@@ -17,7 +17,7 @@
 ## 3. Vercel → Project → Settings → Environment Variables
 | Variable | Value |
 |---|---|
-| `NEXT_PUBLIC_LEMONSQUEEZY_CHECKOUT_URL` | the checkout link from step 2.4 |
+| `NEXT_PUBLIC_CHECKOUT_URL` | where the Buy button goes (shop product page or checkout link). Leave empty to hide the button |
 | `LEMONSQUEEZY_STORE_ID` | your store ID (Settings → Stores), optional |
 | `LEMONSQUEEZY_PRODUCT_IDS` | the new product's ID, optional. Set it so last year's keys don't unlock this year |
 | `ACCESS_CODES` | comma-separated manual codes for Shopify/Etsy/gift customers. **Required** for codes to work. Use long random codes, never guessable ones like `PLAN2027`, and never put them in the code (the repo is public) |

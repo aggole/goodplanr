@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Image from "next/image"
 import { client, queries, urlFor } from "@/lib/sanity.client"
 import FeaturedReviews from "@/components/FeaturedReviews"
-import { PLANNER_YEAR, LEMONSQUEEZY_CHECKOUT_URL } from "@/lib/planner-config"
+import { PLANNER_YEAR, CHECKOUT_URL } from "@/lib/planner-config"
 
 // Popular countries for holiday selection - sorted alphabetically
 const holidayCountries = [
@@ -216,16 +216,15 @@ export function PlannerLayout() {
     }
 
     const handlePurchase = () => {
-        // Open Lemon Squeezy checkout overlay
+        if (!CHECKOUT_URL) return
+        // Lemon Squeezy links open as an overlay on this page; any other shop link opens normally.
+        // After a Lemon Squeezy payment, its confirmation button can link to /?key=[license_key].
         const ls = typeof window !== 'undefined' ? (window as any).LemonSqueezy : null
-        if (!ls) {
-            alert('Payment system is loading... please wait a moment and try again.')
-            return
+        if (ls && CHECKOUT_URL.includes('lemonsqueezy.com')) {
+            ls.Url.Open(CHECKOUT_URL)
+        } else {
+            window.location.href = CHECKOUT_URL
         }
-        // After payment, Lemon Squeezy shows its confirmation modal. Its button should link to
-        // https://goodplanr.com/?key=[license_key] (set on the product in Lemon Squeezy),
-        // which unlocks the download below. The key is also in the receipt email.
-        ls.Url.Open(LEMONSQUEEZY_CHECKOUT_URL)
     }
 
     const redeemKey = async (key: string) => {
@@ -506,14 +505,16 @@ export function PlannerLayout() {
             <div className="flex flex-col items-center gap-4 mt-12">
                 {!isPaid ? (
                     <>
-                        <Button
-                            onClick={handlePurchase}
-                            className="w-full max-w-md bg-[#9f5fc7] hover:bg-[#8b4fb0] text-white py-8 text-lg rounded-full h-auto font-normal transition-colors"
-                        >
-                            Buy the {year} Planner
-                        </Button>
-                        <div className="w-full max-w-md mt-4">
-                            <p className="text-center text-gray-700 mb-3 text-lg">Already purchased? Enter your license key</p>
+                        {CHECKOUT_URL && (
+                            <Button
+                                onClick={handlePurchase}
+                                className="w-full max-w-md bg-[#9f5fc7] hover:bg-[#8b4fb0] text-white py-8 text-lg rounded-full h-auto font-normal transition-colors"
+                            >
+                                Buy the {year} Planner
+                            </Button>
+                        )}
+                        <div className={`w-full max-w-md ${CHECKOUT_URL ? 'mt-4' : ''}`}>
+                            <p className="text-center text-gray-700 mb-3 text-lg">{CHECKOUT_URL ? 'Already purchased? Enter your license key or access code' : 'Download your planner'}</p>
                             <div className="flex gap-2">
                                 <input
                                     type="text"
