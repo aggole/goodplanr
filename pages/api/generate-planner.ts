@@ -2,6 +2,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { generateCustomPlannerPdf, CustomPlannerOptions } from '../../lib/planner';
 import { compressPdfWithILovePDF } from '../../utils/compress-pdf';
+import { checkAccess } from '../../lib/license';
+import { PLANNER_YEAR } from '../../lib/planner-config';
 import fs from 'fs';
 import path from 'path';
 
@@ -14,7 +16,15 @@ export default async function handler(
         return;
     }
 
-    const { year, startDay, weeklyLayout, dailyLayout, holidaySettings, enableCompression } = req.body;
+    const { startDay, weeklyLayout, dailyLayout, holidaySettings, licenseKey } = req.body;
+    const year = PLANNER_YEAR;
+
+    // Only paying customers (Lemon Squeezy license key or access code) can download
+    const access = await checkAccess(licenseKey);
+    if (!access.valid) {
+        res.status(401).json({ error: access.error || 'Invalid license key' });
+        return;
+    }
 
     try {
         // Load the saved config for Classic planner (if exists)
@@ -38,7 +48,7 @@ export default async function handler(
         }
 
         const options: CustomPlannerOptions = {
-            year: parseInt(year),
+            year,
             startDay: startDay || 'Monday',
             weeklyLayout: weeklyLayout || 'vertical', // Default to vertical
             dailyLayout: dailyLayout || 'grid', // Default to grid
